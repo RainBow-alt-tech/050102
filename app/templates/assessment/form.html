@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}{{ '编辑评估' if edit else '添加评估' }} - 康复治疗系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-{{ 'pencil' if edit else 'clipboard2-plus' }}"></i>
+                    {{ '编辑康复评估' if edit else '添加康复评估' }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('assessment.edit', id=assessment.id) if edit else url_for('assessment.add') }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="patient_id" class="form-label">选择患者 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="patient_id" name="patient_id" required>
+                                <option value="">请选择患者</option>
+                                {% for p in patients %}
+                                <option value="{{ p.id }}" {{ 'selected' if edit and assessment.patient_id == p.id }}>
+                                    {{ p.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="assessment_date" class="form-label">评估日期</label>
+                            <input type="date" class="form-control" id="assessment_date" name="assessment_date"
+                                   value="{{ assessment.assessment_date.strftime('%Y-%m-%d') if edit else '' }}">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="assessment_type" class="form-label">评估类型</label>
+                            <select class="form-select" id="assessment_type" name="assessment_type">
+                                <option value="">请选择</option>
+                                <option value="初期评估" {{ 'selected' if edit and assessment.assessment_type == '初期评估' }}>初期评估</option>
+                                <option value="中期评估" {{ 'selected' if edit and assessment.assessment_type == '中期评估' }}>中期评估</option>
+                                <option value="末期评估" {{ 'selected' if edit and assessment.assessment_type == '末期评估' }}>末期评估</option>
+                                <option value="日常评估" {{ 'selected' if edit and assessment.assessment_type == '日常评估' }}>日常评估</option>
+                                <option value="功能评估" {{ 'selected' if edit and assessment.assessment_type == '功能评估' }}>功能评估</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="score" class="form-label">得分</label>
+                            <input type="number" class="form-control" id="score" name="score" step="0.1" min="0"
+                                   value="{{ assessment.score if edit else '' }}" placeholder="例如：85">
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="max_score" class="form-label">满分</label>
+                            <input type="number" class="form-control" id="max_score" name="max_score" step="0.1" min="1"
+                                   value="{{ assessment.max_score if edit else '100' }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">评估描述</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"
+                                  placeholder="描述本次评估的背景、目的等...">{{ assessment.description if edit else '' }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="findings" class="form-label">评估发现</label>
+                        <textarea class="form-control" id="findings" name="findings" rows="3"
+                                  placeholder="记录评估过程中的发现、问题等...">{{ assessment.findings if edit else '' }}</textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label for="recommendations" class="form-label">康复建议</label>
+                        <textarea class="form-control" id="recommendations" name="recommendations" rows="3"
+                                  placeholder="根据评估结果给出的康复建议...">{{ assessment.recommendations if edit else '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('assessment.list') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-info">
+                            <i class="bi bi-check-lg"></i> {{ '保存修改' if edit else '添加评估' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
