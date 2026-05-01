@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}{{ patient.name }} - 患者详情 - 康复治疗系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2><i class="bi bi-person-circle"></i> {{ patient.name }}</h2>
+    </div>
+    {% if current_user.is_doctor() %}
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('patient.edit', id=patient.id) }}" class="btn btn-secondary">
+            <i class="bi bi-pencil"></i> 编辑
+        </a>
+        <a href="{{ url_for('patient.add_record', id=patient.id) }}" class="btn btn-success">
+            <i class="bi bi-file-plus"></i> 添加治疗记录
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 基本信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th class="text-muted">性别</th>
+                        <td>{{ patient.gender or '未填写' }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-muted">出生日期</th>
+                        <td>{{ patient.birth_date.strftime('%Y-%m-%d') if patient.birth_date else '未填写' }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-muted">联系电话</th>
+                        <td>{{ patient.phone or '未填写' }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-muted">电子邮箱</th>
+                        <td>{{ patient.email or '未填写' }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-muted">身份证号</th>
+                        <td>{{ patient.id_card or '未填写' }}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-muted">住址</th>
+                        <td>{{ patient.address or '未填写' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card shadow mt-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-file-medical"></i> 医疗信息</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6 class="text-muted">诊断结果</h6>
+                    <p>{{ patient.diagnosis or '未填写' }}</p>
+                </div>
+                <div class="mb-3">
+                    <h6 class="text-muted">既往病史</h6>
+                    <p>{{ patient.medical_history or '无' }}</p>
+                </div>
+                <div class="mb-3">
+                    <h6 class="text-muted">过敏史</h6>
+                    <p>{{ patient.allergy_history or '无' }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8 mb-4">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-journal-medical"></i> 治疗记录</h5>
+                {% if current_user.is_doctor() %}
+                <a href="{{ url_for('patient.add_record', id=patient.id) }}" class="btn btn-sm btn-light">
+                    <i class="bi bi-plus-lg"></i> 添加记录
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if treatment_records %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>日期</th>
+                                <th>治疗类型</th>
+                                <th>时长(分钟)</th>
+                                <th>疼痛级别</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in treatment_records %}
+                            <tr>
+                                <td>{{ record.treatment_date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ record.treatment_type or '常规治疗' }}</td>
+                                <td>{{ record.duration or '-' }}</td>
+                                <td>
+                                    {% if record.pain_level %}
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-{{ 'success' if record.pain_level <= 3 else 'warning' if record.pain_level <= 6 else 'danger' }}" 
+                                             style="width: {{ record.pain_level * 10 }}%">
+                                            {{ record.pain_level }}/10
+                                        </div>
+                                    </div>
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-info" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#recordModal{{ record.id }}">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">暂无治疗记录</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card shadow mt-4">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> 快速链接</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <a href="{{ url_for('treatment.plans') }}" class="btn btn-outline-primary w-100 py-2">
+                            <i class="bi bi-file-medical"></i> 治疗方案
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('assessment.list') }}" class="btn btn-outline-info w-100 py-2">
+                            <i class="bi bi-clipboard-check"></i> 康复评估
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('visualization.index') }}" class="btn btn-outline-success w-100 py-2">
+                            <i class="bi bi-graph-up"></i> 数据可视化
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% for record in treatment_records %}
+<div class="modal fade" id="recordModal{{ record.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">治疗记录详情 - {{ record.treatment_date.strftime('%Y-%m-%d') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>治疗类型：</strong>{{ record.treatment_type or '常规治疗' }}<br>
+                        <strong>持续时长：</strong>{{ record.duration or '未记录' }} 分钟<br>
+                        <strong>疼痛级别：</strong>{{ record.pain_level or '未记录' }}/10
+                    </div>
+                    <div class="col-md-6">
+                        <strong>记录医生：</strong>{{ record.doctor.name if record.doctor else '未记录' }}
+                    </div>
+                </div>
+                <hr>
+                {% if record.description %}
+                <div class="mb-3">
+                    <strong>治疗描述：</strong>
+                    <p class="mt-1">{{ record.description }}</p>
+                </div>
+                {% endif %}
+                {% if record.patient_response %}
+                <div class="mb-3">
+                    <strong>患者反应：</strong>
+                    <p class="mt-1">{{ record.patient_response }}</p>
+                </div>
+                {% endif %}
+                {% if record.doctor_notes %}
+                <div class="mb-3">
+                    <strong>医生备注：</strong>
+                    <p class="mt-1">{{ record.doctor_notes }}</p>
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

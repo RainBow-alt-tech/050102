@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}个人资料 - 康复治疗系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h4><i class="bi bi-person-circle"></i> 个人资料</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('auth.profile') }}">
+                    <div class="row mb-3">
+                        <label class="col-sm-3 col-form-label text-end fw-bold">用户名</label>
+                        <div class="col-sm-9">
+                            <p class="form-control-plaintext">{{ current_user.username }}</p>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <label class="col-sm-3 col-form-label text-end fw-bold">用户角色</label>
+                        <div class="col-sm-9">
+                            <span class="badge bg-{{ 'primary' if current_user.is_doctor() else 'secondary' }}">
+                                {{ '医生' if current_user.is_doctor() else '患者' }}
+                            </span>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row mb-3">
+                        <label for="name" class="col-sm-3 col-form-label text-end">真实姓名</label>
+                        <div class="col-sm-9">
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   value="{{ current_user.name or '' }}">
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <label for="email" class="col-sm-3 col-form-label text-end">邮箱</label>
+                        <div class="col-sm-9">
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   value="{{ current_user.email }}">
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <label for="phone" class="col-sm-3 col-form-label text-end">联系电话</label>
+                        <div class="col-sm-9">
+                            <input type="tel" class="form-control" id="phone" name="phone" 
+                                   value="{{ current_user.phone or '' }}">
+                        </div>
+                    </div>
+                    <hr>
+                    <h5 class="mb-3"><i class="bi bi-key"></i> 修改密码</h5>
+                    <div class="row mb-3">
+                        <label for="new_password" class="col-sm-3 col-form-label text-end">新密码</label>
+                        <div class="col-sm-9">
+                            <input type="password" class="form-control" id="new_password" name="new_password"
+                                   placeholder="留空则不修改密码">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-9 offset-sm-3">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg"></i> 保存修改
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

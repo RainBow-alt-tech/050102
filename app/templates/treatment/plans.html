@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}治疗方案 - 康复治疗系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h2><i class="bi bi-file-medical"></i> 治疗方案</h2>
+    </div>
+    {% if current_user.is_doctor() %}
+    <div class="col-md-6 text-end">
+        <a href="{{ url_for('treatment.add_plan') }}" class="btn btn-success">
+            <i class="bi bi-file-plus"></i> 创建方案
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% if plans %}
+<div class="row">
+    {% for plan in plans %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header d-flex justify-content-between align-items-center 
+                         bg-{{ 'success' if plan.status == 'active' else 'secondary' }} text-white">
+                <h5 class="mb-0">{{ plan.title }}</h5>
+                <span class="badge bg-{{ 'light' if plan.status == 'active' else 'dark' }} 
+                             text-{{ 'dark' if plan.status == 'active' else 'light' }}">
+                    {{ '进行中' if plan.status == 'active' else '已完成' }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <small class="text-muted">患者</small>
+                    <p class="fw-bold mb-0">{{ plan.patient.name }}</p>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <small class="text-muted">开始日期</small>
+                        <p class="mb-0">{{ plan.start_date.strftime('%Y-%m-%d') if plan.start_date else '-' }}</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">结束日期</small>
+                        <p class="mb-0">{{ plan.end_date.strftime('%Y-%m-%d') if plan.end_date else '-' }}</p>
+                    </div>
+                </div>
+                {% if plan.description %}
+                <div class="mb-3">
+                    <small class="text-muted">方案描述</small>
+                    <p class="mb-0 text-truncate">{{ plan.description }}</p>
+                </div>
+                {% endif %}
+                <div class="row">
+                    {% set total = plan.tasks.count() %}
+                    {% set completed = plan.tasks.filter_by(completed=True).count() %}
+                    <div class="col-12 mb-2">
+                        <small class="text-muted">任务进度</small>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-{{ 'success' if total > 0 and completed == total else 'primary' }}" 
+                                 style="width: {{ (completed / total * 100) if total > 0 else 0 }}%">
+                                {{ completed }}/{{ total }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-white">
+                <div class="d-flex justify-content-between">
+                    <a href="{{ url_for('treatment.plan_detail', id=plan.id) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-eye"></i> 查看详情
+                    </a>
+                    {% if current_user.is_doctor() %}
+                    <a href="{{ url_for('treatment.edit_plan', id=plan.id) }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card shadow">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-file-medical fs-1 text-muted"></i>
+        <h4 class="text-muted mt-3">暂无治疗方案</h4>
+        {% if current_user.is_doctor() %}
+        <p class="text-muted">点击上方按钮创建您的第一个治疗方案</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

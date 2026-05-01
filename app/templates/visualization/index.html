@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}数据可视化 - 康复治疗系统{% endblock %}
+
+{% block extra_css %}
+<style>
+.chart-container {
+    min-height: 400px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h2><i class="bi bi-graph-up"></i> 数据可视化</h2>
+    </div>
+    <div class="col-md-6 text-end">
+        {% if current_user.is_doctor() %}
+        <select class="form-select d-inline-block w-auto" id="patientSelect">
+            <option value="">请选择患者</option>
+        </select>
+        <button class="btn btn-primary ms-2" onclick="loadCharts()">
+            <i class="bi bi-search"></i> 加载数据
+        </button>
+        {% else %}
+        <button class="btn btn-primary" onclick="loadCharts()">
+            <i class="bi bi-graph-up"></i> 查看我的康复数据
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<div id="chartsContainer" style="display: none;">
+    <div class="row">
+        <div class="col-md-12 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-graph-up-arrow"></i> 康复进度趋势</h5>
+                </div>
+                <div class="card-body">
+                    <div id="progressChart" class="chart-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart"></i> 治疗类型分布</h5>
+                </div>
+                <div class="card-body">
+                    <div id="treatmentChart" class="chart-container"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0"><i class="bi bi-activity"></i> 疼痛水平变化趋势</h5>
+                </div>
+                <div class="card-body">
+                    <div id="painChart" class="chart-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> 任务完成率</h5>
+                </div>
+                <div class="card-body">
+                    <div id="taskChart" class="chart-container"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> 统计摘要</h5>
+                </div>
+                <div class="card-body">
+                    <div id="statsSummary">
+                        <p class="text-muted text-center py-5">请选择患者并加载数据</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="noDataMessage" class="card shadow" style="display: none;">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-graph-down fs-1 text-muted"></i>
+        <h4 class="text-muted mt-3">暂无数据</h4>
+        <p class="text-muted">该患者暂无评估或治疗记录，无法生成可视化图表</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script>
+var currentPatientId = null;
+
+{% if current_user.is_doctor() %}
+// 医生模式：加载患者列表
+fetch('/api/visualization/patients')
+    .then(response => response.json())
+    .then(data => {
+        const select = document.getElementById('patientSelect');
+        data.patients.forEach(p => {
+            const option = document.createElement('option');
+            option.value = p.id;
+            option.textContent = p.name;
+            select.appendChild(option);
+        });
+    });
+{% endif %}
+
+function loadCharts() {
+    // 显示加载状态
+    document.getElementById('chartsContainer').style.display = 'none';
+    document.getElementById('noDataMessage').style.display = 'none';
+
+    {% if current_user.is_doctor() %}
+    // 医生模式：从下拉框选择
+    const select = document.getElementById('patientSelect');
+    currentPatientId = select.value;
+    if (!currentPatientId) {
+        alert('请先选择患者');
+        return;
+    }
+    loadChartData(currentPatientId);
+    {% else %}
+    // 患者模式：先获取自己的Patient ID
+    fetch('/api/visualization/current-patient')
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                alert('未找到您的患者档案，请联系医生');
+                return;
+            }
+            currentPatientId = data.patient_id;
+            loadChartData(currentPatientId);
+        })
+        .catch(error => {
+            console.error('获取患者信息失败:', error);
+            document.getElementById('noDataMessage').style.display = 'block';
+        });
+    {% endif %}
+}
+
+function loadChartData(patientId) {
+    // 并行加载所有图表数据
+    Promise.all([
+        fetch(`/api/visualization/progress/${patientId}`).then(r => r.json()),
+        fetch(`/api/visualization/treatment_stats/${patientId}`).then(r => r.json()),
+        fetch(`/api/visualization/task_completion/${patientId}`).then(r => r.json())
+    ]).then(([progressData, treatmentData, taskData]) => {
+        // 检查是否有数据
+        if (progressData.error || treatmentData.error || taskData.error) {
+            document.getElementById('noDataMessage').style.display = 'block';
+            return;
+        }
+
+        document.getElementById('chartsContainer').style.display = 'block';
+
+        // 渲染进度趋势图
+        if (progressData.graph) {
+            Plotly.newPlot('progressChart', JSON.parse(progressData.graph));
+        }
+
+        // 渲染治疗类型分布图
+        if (treatmentData.treatment_distribution) {
+            Plotly.newPlot('treatmentChart', JSON.parse(treatmentData.treatment_distribution));
+        }
+
+        // 渲染疼痛水平趋势图
+        if (treatmentData.pain_trend) {
+            Plotly.newPlot('painChart', JSON.parse(treatmentData.pain_trend));
+        }
+
+        // 渲染任务完成率图
+        if (taskData.graph) {
+            Plotly.newPlot('taskChart', JSON.parse(taskData.graph));
+        }
+
+        // 更新统计摘要
+        updateStatsSummary(taskData);
+    }).catch(error => {
+        console.error('加载图表数据失败:', error);
+        document.getElementById('noDataMessage').style.display = 'block';
+    });
+}
+
+function updateStatsSummary(taskData) {
+    const summary = document.getElementById('statsSummary');
+    summary.innerHTML = `
+        <div class="list-group list-group-flush">
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+                <span>总任务数</span>
+                <span class="badge bg-primary rounded-pill">${taskData.total || 0}</span>
+            </div>
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+                <span>已完成</span>
+                <span class="badge bg-success rounded-pill">${taskData.completed || 0}</span>
+            </div>
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+                <span>待完成</span>
+                <span class="badge bg-warning rounded-pill">${taskData.pending || 0}</span>
+            </div>
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+                <span>完成率</span>
+                <span class="badge bg-info rounded-pill">${taskData.completion_rate || 0}%</span>
+            </div>
+        </div>
+    `;
+}
+
+// 响应式调整图表
+window.addEventListener('resize', function() {
+    const charts = ['progressChart', 'treatmentChart', 'painChart', 'taskChart'];
+    charts.forEach(id => {
+        const gd = document.getElementById(id);
+        if (gd && gd.data) {
+            Plotly.Plots.resize(gd);
+        }
+    });
+});
+</script>
+{% endblock %}

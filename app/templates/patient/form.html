@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}{{ '编辑患者' if edit else '添加患者' }} - 康复治疗系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-{{ 'pencil' if edit else 'person-plus' }}"></i> 
+                    {{ '编辑患者信息' if edit else '添加新患者' }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('patient.edit', id=patient.id) if edit else url_for('patient.add') }}">
+                    <h5 class="mb-3 text-secondary"><i class="bi bi-info-circle"></i> 基本信息</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="name" class="form-label">姓名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" required
+                                   value="{{ patient.name if edit else '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="gender" class="form-label">性别</label>
+                            <select class="form-select" id="gender" name="gender">
+                                <option value="">请选择</option>
+                                <option value="男" {{ 'selected' if edit and patient.gender == '男' }}>男</option>
+                                <option value="女" {{ 'selected' if edit and patient.gender == '女' }}>女</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="birth_date" class="form-label">出生日期</label>
+                            <input type="date" class="form-control" id="birth_date" name="birth_date"
+                                   value="{{ patient.birth_date.strftime('%Y-%m-%d') if edit and patient.birth_date else '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="id_card" class="form-label">身份证号</label>
+                            <input type="text" class="form-control" id="id_card" name="id_card"
+                                   value="{{ patient.id_card if edit else '' }}">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label">联系电话</label>
+                            <input type="tel" class="form-control" id="phone" name="phone"
+                                   value="{{ patient.phone if edit else '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">电子邮箱</label>
+                            <input type="email" class="form-control" id="email" name="email"
+                                   value="{{ patient.email if edit else '' }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="address" class="form-label">住址</label>
+                        <input type="text" class="form-control" id="address" name="address"
+                               value="{{ patient.address if edit else '' }}">
+                    </div>
+
+                    <hr>
+                    <h5 class="mb-3 text-secondary"><i class="bi bi-file-medical"></i> 医疗信息</h5>
+                    <div class="mb-3">
+                        <label for="diagnosis" class="form-label">诊断结果</label>
+                        <textarea class="form-control" id="diagnosis" name="diagnosis" rows="3">{{ patient.diagnosis if edit else '' }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="medical_history" class="form-label">既往病史</label>
+                        <textarea class="form-control" id="medical_history" name="medical_history" rows="2">{{ patient.medical_history if edit else '' }}</textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label for="allergy_history" class="form-label">过敏史</label>
+                        <textarea class="form-control" id="allergy_history" name="allergy_history" rows="2">{{ patient.allergy_history if edit else '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('patient.list') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg"></i> {{ '保存修改' if edit else '添加患者' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 康复治疗系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2 class="mb-3">
+            <i class="bi bi-house"></i> 欢迎回来，{{ current_user.name or current_user.username }}！
+        </h2>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">患者数量</h5>
+                        <h2 class="mb-0">{{ patients_count }}</h2>
+                    </div>
+                    <i class="bi bi-people fs-1 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">进行中方案</h5>
+                        <h2 class="mb-0">{{ active_plans }}</h2>
+                    </div>
+                    <i class="bi bi-file-medical fs-1 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card bg-warning text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">今日日期</h5>
+                        <h4 class="mb-0">{{ today.strftime('%Y-%m-%d') }}</h4>
+                    </div>
+                    <i class="bi bi-calendar3 fs-1 opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-clipboard-check"></i> 最近评估</h5>
+                <a href="{{ url_for('assessment.list') }}" class="btn btn-sm btn-light">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_assessments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>类型</th>
+                                <th>评分</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in recent_assessments %}
+                            <tr>
+                                <td>{{ a.assessment_date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ a.assessment_type or '常规评估' }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if a.get_percentage() >= 70 else 'warning' if a.get_percentage() >= 40 else 'danger' }}">
+                                        {{ a.score }}/{{ a.max_score }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">暂无评估记录</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-bell"></i> 即将到期提醒</h5>
+                <a href="{{ url_for('reminder.list') }}" class="btn btn-sm btn-light">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if upcoming_reminders %}
+                <div class="list-group">
+                    {% for r in upcoming_reminders %}
+                    <a href="{{ url_for('reminder.detail', id=r.id) }}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">
+                                <i class="bi bi-{{ 'calendar-event' if r.reminder_type == 'followup' else 'heart-pulse' }}"></i>
+                                {{ r.title }}
+                            </h6>
+                            <small class="text-{{ 'danger' if r.reminder_date <= today else 'muted' }}">
+                                {{ r.reminder_date.strftime('%m-%d') }}
+                            </small>
+                        </div>
+                        {% if r.description %}
+                        <p class="mb-1 text-muted small">{{ r.description[:50] }}{% if r.description|length > 50 %}...{% endif %}</p>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">暂无即将到期的提醒</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if current_user.is_doctor() %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="bi bi-lightning-charge"></i> 快捷操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <a href="{{ url_for('patient.add') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-person-plus fs-3"></i><br>
+                            <span class="small">添加患者</span>
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('treatment.add_plan') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-file-plus fs-3"></i><br>
+                            <span class="small">创建方案</span>
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('assessment.add') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="bi bi-clipboard2-plus fs-3"></i><br>
+                            <span class="small">添加评估</span>
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('reminder.add') }}" class="btn btn-outline-warning w-100 py-3">
+                            <i class="bi bi-bell-plus fs-3"></i><br>
+                            <span class="small">创建提醒</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
