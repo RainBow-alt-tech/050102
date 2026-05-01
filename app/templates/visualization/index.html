@@ -5,33 +5,277 @@
 {% block extra_css %}
 <style>
 .chart-container {
-    min-height: 400px;
+    min-height: 350px;
+}
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(255, 255, 255, 0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.loading-spinner {
+    width: 60px;
+    height: 60px;
+    border: 4px solid #e9ecef;
+    border-top-color: #0d6efd;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.loading-text {
+    margin-top: 15px;
+    color: #666;
+    font-size: 14px;
+}
+
+.chart-loading {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+}
+
+.chart-loading .small-spinner {
+    width: 30px;
+    height: 30px;
+    border: 3px solid #e9ecef;
+    border-top-color: #0d6efd;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+.alert-container {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    z-index: 10000;
+    max-width: 400px;
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.stats-card {
+    transition: all 0.3s ease;
+}
+
+.stats-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.trend-up {
+    color: #2ca02c;
+}
+
+.trend-down {
+    color: #ff7f0e;
+}
+
+.trend-stable {
+    color: #1f77b4;
+}
+
+.empty-state-icon {
+    font-size: 4rem;
+    opacity: 0.5;
+}
+
+.patient-select-wrapper {
+    position: relative;
+}
+
+.btn-loading {
+    position: relative;
+    pointer-events: none;
+}
+
+.btn-loading::after {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    top: 50%;
+    left: 50%;
+    margin-left: -8px;
+    margin-top: -8px;
+    border: 2px solid transparent;
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+}
+
+.btn-loading span {
+    opacity: 0;
 }
 </style>
 {% endblock %}
 
 {% block content %}
+<div class="loading-overlay" id="globalLoading" style="display: none;">
+    <div class="text-center">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">正在加载数据...</p>
+    </div>
+</div>
+
+<div class="alert-container" id="alertContainer"></div>
+
 <div class="row mb-4">
     <div class="col-md-6">
         <h2><i class="bi bi-graph-up"></i> 数据可视化</h2>
     </div>
     <div class="col-md-6 text-end">
         {% if current_user.is_doctor() %}
-        <select class="form-select d-inline-block w-auto" id="patientSelect">
-            <option value="">请选择患者</option>
-        </select>
-        <button class="btn btn-primary ms-2" onclick="loadCharts()">
-            <i class="bi bi-search"></i> 加载数据
+        <div class="d-inline-block align-middle patient-select-wrapper">
+            <select class="form-select d-inline-block" id="patientSelect" style="min-width: 200px;">
+                <option value="">请选择患者</option>
+            </select>
+        </div>
+        <button class="btn btn-primary ms-2" id="loadBtn" onclick="loadCharts()">
+            <span id="loadBtnText"><i class="bi bi-search"></i> 加载数据</span>
         </button>
         {% else %}
-        <button class="btn btn-primary" onclick="loadCharts()">
-            <i class="bi bi-graph-up"></i> 查看我的康复数据
+        <button class="btn btn-primary" id="loadBtn" onclick="loadCharts()">
+            <span id="loadBtnText"><i class="bi bi-graph-up"></i> 查看我的康复数据</span>
         </button>
         {% endif %}
     </div>
 </div>
 
-<div id="chartsContainer" style="display: none;">
+<div id="welcomeMessage" class="card shadow">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-bar-chart-line-fill empty-state-icon"></i>
+        <h4 class="text-muted mt-3">数据可视化中心</h4>
+        {% if current_user.is_doctor() %}
+        <p class="text-muted mb-4">请选择患者，然后点击"加载数据"查看其康复进度和治疗统计</p>
+        <div class="row justify-content-center">
+            <div class="col-md-3">
+                <div class="card stats-card border-0 bg-light">
+                    <div class="card-body">
+                        <i class="bi bi-graph-up-arrow text-primary fs-2"></i>
+                        <h6 class="mt-2 mb-0">康复进度</h6>
+                        <small class="text-muted">趋势分析</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stats-card border-0 bg-light">
+                    <div class="card-body">
+                        <i class="bi bi-bar-chart-fill text-success fs-2"></i>
+                        <h6 class="mt-2 mb-0">治疗统计</h6>
+                        <small class="text-muted">类型分布</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stats-card border-0 bg-light">
+                    <div class="card-body">
+                        <i class="bi bi-activity text-warning fs-2"></i>
+                        <h6 class="mt-2 mb-0">疼痛追踪</h6>
+                        <small class="text-muted">变化趋势</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stats-card border-0 bg-light">
+                    <div class="card-body">
+                        <i class="bi bi-pie-chart-fill text-info fs-2"></i>
+                        <h6 class="mt-2 mb-0">任务完成</h6>
+                        <small class="text-muted">进度统计</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <p class="text-muted">点击上方按钮查看您的康复进度和治疗数据</p>
+        {% endif %}
+    </div>
+</div>
+
+<div id="chartsContainer" style="display: none;" class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="opacity-75 mb-1">评估次数</h6>
+                            <h3 id="statAssessments" class="mb-0">-</h3>
+                        </div>
+                        <i class="bi bi-clipboard-check fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="opacity-75 mb-1">治疗次数</h6>
+                            <h3 id="statTreatments" class="mb-0">-</h3>
+                        </div>
+                        <i class="bi bi-heart-pulse fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="opacity-75 mb-1">最新评分</h6>
+                            <h3 id="statLatestScore" class="mb-0">-</h3>
+                        </div>
+                        <i class="bi bi-star-fill fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="opacity-75 mb-1">趋势</h6>
+                            <h3 id="statTrend" class="mb-0">-</h3>
+                        </div>
+                        <i class="bi bi-arrow-up-right fs-1 opacity-50" id="trendIcon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row">
         <div class="col-md-12 mb-4">
             <div class="card shadow">
@@ -39,7 +283,12 @@
                     <h5 class="mb-0"><i class="bi bi-graph-up-arrow"></i> 康复进度趋势</h5>
                 </div>
                 <div class="card-body">
-                    <div id="progressChart" class="chart-container"></div>
+                    <div id="progressChart" class="chart-container">
+                        <div class="chart-loading">
+                            <div class="small-spinner"></div>
+                            <p class="text-muted mt-2 mb-0">加载中...</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -52,7 +301,12 @@
                     <h5 class="mb-0"><i class="bi bi-bar-chart"></i> 治疗类型分布</h5>
                 </div>
                 <div class="card-body">
-                    <div id="treatmentChart" class="chart-container"></div>
+                    <div id="treatmentChart" class="chart-container">
+                        <div class="chart-loading">
+                            <div class="small-spinner"></div>
+                            <p class="text-muted mt-2 mb-0">加载中...</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -62,7 +316,12 @@
                     <h5 class="mb-0"><i class="bi bi-activity"></i> 疼痛水平变化趋势</h5>
                 </div>
                 <div class="card-body">
-                    <div id="painChart" class="chart-container"></div>
+                    <div id="painChart" class="chart-container">
+                        <div class="chart-loading">
+                            <div class="small-spinner"></div>
+                            <p class="text-muted mt-2 mb-0">加载中...</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -75,18 +334,26 @@
                     <h5 class="mb-0"><i class="bi bi-pie-chart"></i> 任务完成率</h5>
                 </div>
                 <div class="card-body">
-                    <div id="taskChart" class="chart-container"></div>
+                    <div id="taskChart" class="chart-container">
+                        <div class="chart-loading">
+                            <div class="small-spinner"></div>
+                            <p class="text-muted mt-2 mb-0">加载中...</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-md-6 mb-4">
             <div class="card shadow h-100">
                 <div class="card-header bg-secondary text-white">
-                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> 统计摘要</h5>
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> 详细统计</h5>
                 </div>
                 <div class="card-body">
                     <div id="statsSummary">
-                        <p class="text-muted text-center py-5">请选择患者并加载数据</p>
+                        <div class="chart-loading">
+                            <div class="small-spinner"></div>
+                            <p class="text-muted mt-2 mb-0">加载中...</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -96,9 +363,21 @@
 
 <div id="noDataMessage" class="card shadow" style="display: none;">
     <div class="card-body text-center py-5">
-        <i class="bi bi-graph-down fs-1 text-muted"></i>
+        <i class="bi bi-graph-down empty-state-icon text-muted"></i>
         <h4 class="text-muted mt-3">暂无数据</h4>
-        <p class="text-muted">该患者暂无评估或治疗记录，无法生成可视化图表</p>
+        <p class="text-muted" id="noDataReason">该患者暂无评估或治疗记录</p>
+        <p class="text-muted small">请先添加评估记录和治疗数据，再查看可视化图表</p>
+    </div>
+</div>
+
+<div id="errorMessage" class="card shadow" style="display: none;">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-exclamation-triangle empty-state-icon text-danger"></i>
+        <h4 class="text-danger mt-3">加载失败</h4>
+        <p class="text-muted" id="errorReason">请稍后重试或联系技术支持</p>
+        <button class="btn btn-primary mt-3" onclick="loadCharts()">
+            <i class="bi bi-arrow-repeat"></i> 重新加载
+        </button>
     </div>
 </div>
 {% endblock %}
@@ -107,129 +386,456 @@
 <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
 <script>
 var currentPatientId = null;
+var isLoading = false;
 
-{% if current_user.is_doctor() %}
-// 医生模式：加载患者列表
-fetch('/api/visualization/patients')
-    .then(response => response.json())
-    .then(data => {
-        const select = document.getElementById('patientSelect');
-        data.patients.forEach(p => {
-            const option = document.createElement('option');
-            option.value = p.id;
-            option.textContent = p.name;
-            select.appendChild(option);
-        });
-    });
-{% endif %}
+function showGlobalLoading(show) {
+    const overlay = document.getElementById('globalLoading');
+    if (overlay) {
+        overlay.style.display = show ? 'flex' : 'none';
+    }
+}
 
-function loadCharts() {
-    // 显示加载状态
+function setButtonLoading(loading) {
+    const btn = document.getElementById('loadBtn');
+    const btnText = document.getElementById('loadBtnText');
+    
+    if (loading) {
+        btn.classList.add('btn-loading');
+        btn.disabled = true;
+        isLoading = true;
+    } else {
+        btn.classList.remove('btn-loading');
+        btn.disabled = false;
+        isLoading = false;
+    }
+}
+
+function showAlert(message, type = 'info') {
+    const container = document.getElementById('alertContainer');
+    if (!container) return;
+    
+    const alertDiv = document.createElement('div');
+    const alertClass = {
+        'success': 'alert-success',
+        'error': 'alert-danger',
+        'warning': 'alert-warning',
+        'info': 'alert-info'
+    }[type] || 'alert-info';
+    
+    alertDiv.className = `alert ${alertClass} alert-dismissible fade show fade-in`;
+    alertDiv.innerHTML = `
+        <i class="bi bi-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    container.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.classList.remove('show');
+            setTimeout(() => alertDiv.remove(), 150);
+        }
+    }, 5000);
+}
+
+function hideAllPanels() {
+    document.getElementById('welcomeMessage').style.display = 'none';
     document.getElementById('chartsContainer').style.display = 'none';
     document.getElementById('noDataMessage').style.display = 'none';
+    document.getElementById('errorMessage').style.display = 'none';
+}
 
-    {% if current_user.is_doctor() %}
-    // 医生模式：从下拉框选择
-    const select = document.getElementById('patientSelect');
-    currentPatientId = select.value;
-    if (!currentPatientId) {
-        alert('请先选择患者');
+function showWelcome() {
+    hideAllPanels();
+    document.getElementById('welcomeMessage').style.display = 'block';
+}
+
+function showNoData(message) {
+    hideAllPanels();
+    document.getElementById('noDataMessage').style.display = 'block';
+    document.getElementById('noDataReason').textContent = message || '该患者暂无评估或治疗记录';
+}
+
+function showError(message) {
+    hideAllPanels();
+    document.getElementById('errorMessage').style.display = 'block';
+    document.getElementById('errorReason').textContent = message || '加载失败，请稍后重试';
+}
+
+function showCharts() {
+    hideAllPanels();
+    document.getElementById('chartsContainer').style.display = 'block';
+}
+
+function safeJsonParse(jsonStr) {
+    try {
+        if (!jsonStr) return null;
+        return JSON.parse(jsonStr);
+    } catch (e) {
+        console.error('JSON解析失败:', e);
+        return null;
+    }
+}
+
+function renderChart(chartId, graphJSON, fallbackMessage = '暂无数据') {
+    const element = document.getElementById(chartId);
+    if (!element) {
+        console.error(`找不到图表元素: ${chartId}`);
         return;
     }
-    loadChartData(currentPatientId);
-    {% else %}
-    // 患者模式：先获取自己的Patient ID
-    fetch('/api/visualization/current-patient')
-        .then(response => response.json())
-        .then(data => {
-            if (data.error) {
-                alert('未找到您的患者档案，请联系医生');
-                return;
+    
+    const graphData = safeJsonParse(graphJSON);
+    
+    if (!graphData) {
+        element.innerHTML = `
+            <div class="text-center py-5">
+                <i class="bi bi-inbox text-muted fs-1"></i>
+                <p class="text-muted mt-2">${fallbackMessage}</p>
+            </div>
+        `;
+        return;
+    }
+    
+    try {
+        Plotly.newPlot(chartId, graphData);
+    } catch (e) {
+        console.error(`图表渲染失败 (${chartId}):`, e);
+        element.innerHTML = `
+            <div class="text-center py-5 text-danger">
+                <i class="bi bi-exclamation-triangle fs-1"></i>
+                <p class="mt-2">图表渲染失败</p>
+            </div>
+        `;
+    }
+}
+
+function updateStatsSummary(progressStats, treatmentStats, taskStats) {
+    const summary = document.getElementById('statsSummary');
+    if (!summary) return;
+    
+    let html = '<div class="list-group list-group-flush">';
+    
+    if (progressStats && progressStats.total_assessments > 0) {
+        html += `
+            <div class="list-group-item">
+                <h6 class="mb-1"><i class="bi bi-graph-up text-primary"></i> 康复进度</h6>
+                <div class="d-flex justify-content-between text-sm">
+                    <span>评估次数</span>
+                    <span class="fw-bold">${progressStats.total_assessments} 次</span>
+                </div>
+                <div class="d-flex justify-content-between text-sm">
+                    <span>最新评分</span>
+                    <span class="fw-bold">${progressStats.latest_score} 分</span>
+                </div>
+                <div class="d-flex justify-content-between text-sm">
+                    <span>完成率</span>
+                    <span class="fw-bold">${progressStats.latest_percentage}%</span>
+                </div>
+            </div>
+        `;
+    }
+    
+    if (treatmentStats && treatmentStats.total_treatments > 0) {
+        html += `
+            <div class="list-group-item">
+                <h6 class="mb-1"><i class="bi bi-heart-pulse text-success"></i> 治疗统计</h6>
+                <div class="d-flex justify-content-between text-sm">
+                    <span>总治疗次数</span>
+                    <span class="fw-bold">${treatmentStats.total_treatments} 次</span>
+                </div>
+                <div class="d-flex justify-content-between text-sm">
+                    <span>治疗类型</span>
+                    <span class="fw-bold">${treatmentStats.treatment_types_count} 种</span>
+                </div>
+        `;
+        
+        if (treatmentStats.avg_pain_level !== null && treatmentStats.avg_pain_level !== undefined) {
+            html += `
+                <div class="d-flex justify-content-between text-sm">
+                    <span>平均疼痛水平</span>
+                    <span class="fw-bold">${treatmentStats.avg_pain_level}/10</span>
+                </div>
+            `;
+        }
+        html += '</div>';
+    }
+    
+    if (taskStats && taskStats.total > 0) {
+        html += `
+            <div class="list-group-item">
+                <h6 class="mb-1"><i class="bi bi-list-check text-info"></i> 任务统计</h6>
+                <div class="d-flex justify-content-between text-sm">
+                    <span>治疗方案</span>
+                    <span class="fw-bold">${taskStats.total_plans} 个</span>
+                </div>
+                <div class="d-flex justify-content-between text-sm">
+                    <span>进行中</span>
+                    <span class="fw-bold text-warning">${taskStats.active_plans} 个</span>
+                </div>
+                <div class="d-flex justify-content-between text-sm">
+                    <span>已完成</span>
+                    <span class="fw-bold text-success">${taskStats.completed_plans} 个</span>
+                </div>
+            </div>
+        `;
+    }
+    
+    html += '</div>';
+    
+    if (html === '<div class="list-group list-group-flush"></div>') {
+        summary.innerHTML = `
+            <div class="text-center py-5">
+                <i class="bi bi-inbox text-muted fs-1"></i>
+                <p class="text-muted mt-2">暂无详细统计数据</p>
+            </div>
+        `;
+    } else {
+        summary.innerHTML = html;
+    }
+}
+
+function updateQuickStats(progressStats, treatmentStats, taskStats) {
+    const statAssessments = document.getElementById('statAssessments');
+    const statTreatments = document.getElementById('statTreatments');
+    const statLatestScore = document.getElementById('statLatestScore');
+    const statTrend = document.getElementById('statTrend');
+    const trendIcon = document.getElementById('trendIcon');
+    
+    if (statAssessments) {
+        statAssessments.textContent = progressStats?.total_assessments || 0;
+    }
+    if (statTreatments) {
+        statTreatments.textContent = treatmentStats?.total_treatments || 0;
+    }
+    if (statLatestScore) {
+        statLatestScore.textContent = progressStats?.latest_score !== undefined ? progressStats.latest_score : '-';
+    }
+    
+    if (statTrend && trendIcon) {
+        const trend = progressStats?.trend;
+        if (trend === 'improving') {
+            statTrend.innerHTML = '<span class="trend-up">好转中</span>';
+            trendIcon.className = 'bi bi-arrow-up-right fs-1 opacity-50 trend-up';
+        } else if (trend === 'declining') {
+            statTrend.innerHTML = '<span class="trend-down">下降</span>';
+            trendIcon.className = 'bi bi-arrow-down-right fs-1 opacity-50 trend-down';
+        } else {
+            statTrend.innerHTML = '<span class="trend-stable">稳定</span>';
+            trendIcon.className = 'bi bi-arrow-right fs-1 opacity-50 trend-stable';
+        }
+    }
+}
+
+async function fetchWithErrorHandling(url, options = {}) {
+    try {
+        const response = await fetch(url, {
+            ...options,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                ...options.headers
             }
-            currentPatientId = data.patient_id;
-            loadChartData(currentPatientId);
-        })
-        .catch(error => {
-            console.error('获取患者信息失败:', error);
-            document.getElementById('noDataMessage').style.display = 'block';
         });
+        
+        if (!response.ok) {
+            let errorMessage = `请求失败 (${response.status})`;
+            let errorData = null;
+            
+            try {
+                errorData = await response.json();
+                if (errorData.message) {
+                    errorMessage = errorData.message;
+                } else if (errorData.error) {
+                    errorMessage = errorData.error;
+                }
+            } catch (e) {
+                if (response.status === 403) {
+                    errorMessage = '您没有权限访问此数据';
+                } else if (response.status === 404) {
+                    errorMessage = '未找到相关数据';
+                } else if (response.status === 500) {
+                    errorMessage = '服务器内部错误';
+                }
+            }
+            
+            return {
+                success: false,
+                error: true,
+                status: response.status,
+                message: errorMessage,
+                data: errorData
+            };
+        }
+        
+        const data = await response.json();
+        
+        if (data.success === false) {
+            return {
+                success: false,
+                error: true,
+                status: response.status,
+                message: data.message || '请求失败',
+                data: data
+            };
+        }
+        
+        return {
+            success: true,
+            error: false,
+            status: response.status,
+            data: data
+        };
+        
+    } catch (error) {
+        console.error('网络请求错误:', error);
+        return {
+            success: false,
+            error: true,
+            status: 0,
+            message: '网络连接失败，请检查您的网络连接',
+            data: null
+        };
+    }
+}
+
+{% if current_user.is_doctor() %}
+async function loadPatientList() {
+    const select = document.getElementById('patientSelect');
+    if (!select) return;
+    
+    const result = await fetchWithErrorHandling('/api/visualization/patients');
+    
+    if (!result.success) {
+        showAlert(`加载患者列表失败: ${result.message}`, 'error');
+        return;
+    }
+    
+    const data = result.data;
+    
+    if (data.count === 0) {
+        showAlert('您暂无患者，请先添加患者档案', 'warning');
+        return;
+    }
+    
+    data.patients.forEach(p => {
+        const option = document.createElement('option');
+        option.value = p.id;
+        option.textContent = p.name;
+        select.appendChild(option);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadPatientList();
+    
+    const select = document.getElementById('patientSelect');
+    if (select) {
+        select.addEventListener('change', function() {
+            if (this.value) {
+                showWelcome();
+            }
+        });
+    }
+});
+{% endif %}
+
+async function loadCharts() {
+    if (isLoading) {
+        showAlert('正在加载中，请稍候...', 'info');
+        return;
+    }
+    
+    {% if current_user.is_doctor() %}
+    const select = document.getElementById('patientSelect');
+    const selectedId = select ? select.value : null;
+    
+    if (!selectedId) {
+        showAlert('请先选择患者', 'warning');
+        select?.focus();
+        return;
+    }
+    
+    currentPatientId = selectedId;
+    await loadChartData(currentPatientId);
+    
+    {% else %}
+    const patientResult = await fetchWithErrorHandling('/api/visualization/current-patient');
+    
+    if (!patientResult.success) {
+        showError(patientResult.message);
+        showAlert(patientResult.message, 'error');
+        return;
+    }
+    
+    const patientData = patientResult.data;
+    currentPatientId = patientData.patient_id;
+    
+    await loadChartData(currentPatientId);
     {% endif %}
 }
 
-function loadChartData(patientId) {
-    // 并行加载所有图表数据
-    Promise.all([
-        fetch(`/api/visualization/progress/${patientId}`).then(r => r.json()),
-        fetch(`/api/visualization/treatment_stats/${patientId}`).then(r => r.json()),
-        fetch(`/api/visualization/task_completion/${patientId}`).then(r => r.json())
-    ]).then(([progressData, treatmentData, taskData]) => {
-        // 检查是否有数据
-        if (progressData.error || treatmentData.error || taskData.error) {
-            document.getElementById('noDataMessage').style.display = 'block';
+async function loadChartData(patientId) {
+    setButtonLoading(true);
+    
+    try {
+        const [progressResult, treatmentResult, taskResult] = await Promise.all([
+            fetchWithErrorHandling(`/api/visualization/progress/${patientId}`),
+            fetchWithErrorHandling(`/api/visualization/treatment_stats/${patientId}`),
+            fetchWithErrorHandling(`/api/visualization/task_completion/${patientId}`)
+        ]);
+        
+        if (progressResult.error || treatmentResult.error || taskResult.error) {
+            const errorMessage = progressResult.message || treatmentResult.message || taskResult.message;
+            showError(errorMessage);
+            showAlert(errorMessage, 'error');
             return;
         }
-
-        document.getElementById('chartsContainer').style.display = 'block';
-
-        // 渲染进度趋势图
-        if (progressData.graph) {
-            Plotly.newPlot('progressChart', JSON.parse(progressData.graph));
+        
+        const progressData = progressResult.data;
+        const treatmentData = treatmentResult.data;
+        const taskData = taskResult.data;
+        
+        const hasAnyData = progressData.has_data || treatmentData.has_data || taskData.has_data;
+        
+        if (!hasAnyData) {
+            showNoData('该患者暂无评估、治疗或任务数据');
+            showAlert('该患者暂无数据，请先添加评估、治疗或任务记录', 'warning');
+            return;
         }
-
-        // 渲染治疗类型分布图
-        if (treatmentData.treatment_distribution) {
-            Plotly.newPlot('treatmentChart', JSON.parse(treatmentData.treatment_distribution));
-        }
-
-        // 渲染疼痛水平趋势图
-        if (treatmentData.pain_trend) {
-            Plotly.newPlot('painChart', JSON.parse(treatmentData.pain_trend));
-        }
-
-        // 渲染任务完成率图
-        if (taskData.graph) {
-            Plotly.newPlot('taskChart', JSON.parse(taskData.graph));
-        }
-
-        // 更新统计摘要
-        updateStatsSummary(taskData);
-    }).catch(error => {
-        console.error('加载图表数据失败:', error);
-        document.getElementById('noDataMessage').style.display = 'block';
-    });
+        
+        showCharts();
+        
+        setTimeout(() => {
+            renderChart('progressChart', progressData.graph, '暂无评估数据');
+            renderChart('treatmentChart', treatmentData.treatment_distribution, '暂无治疗数据');
+            renderChart('painChart', treatmentData.pain_trend, '暂无疼痛记录');
+            renderChart('taskChart', taskData.graph, '暂无任务数据');
+            
+            updateQuickStats(progressData.stats, treatmentData.stats, taskData.stats);
+            updateStatsSummary(progressData.stats, treatmentData.stats, taskData.stats);
+        }, 100);
+        
+        showAlert('数据加载成功', 'success');
+        
+    } catch (error) {
+        console.error('加载图表数据时发生错误:', error);
+        showError('加载数据时发生意外错误');
+        showAlert('加载数据失败，请稍后重试', 'error');
+    } finally {
+        setButtonLoading(false);
+    }
 }
 
-function updateStatsSummary(taskData) {
-    const summary = document.getElementById('statsSummary');
-    summary.innerHTML = `
-        <div class="list-group list-group-flush">
-            <div class="list-group-item d-flex justify-content-between align-items-center">
-                <span>总任务数</span>
-                <span class="badge bg-primary rounded-pill">${taskData.total || 0}</span>
-            </div>
-            <div class="list-group-item d-flex justify-content-between align-items-center">
-                <span>已完成</span>
-                <span class="badge bg-success rounded-pill">${taskData.completed || 0}</span>
-            </div>
-            <div class="list-group-item d-flex justify-content-between align-items-center">
-                <span>待完成</span>
-                <span class="badge bg-warning rounded-pill">${taskData.pending || 0}</span>
-            </div>
-            <div class="list-group-item d-flex justify-content-between align-items-center">
-                <span>完成率</span>
-                <span class="badge bg-info rounded-pill">${taskData.completion_rate || 0}%</span>
-            </div>
-        </div>
-    `;
-}
-
-// 响应式调整图表
 window.addEventListener('resize', function() {
-    const charts = ['progressChart', 'treatmentChart', 'painChart', 'taskChart'];
-    charts.forEach(id => {
+    const chartIds = ['progressChart', 'treatmentChart', 'painChart', 'taskChart'];
+    chartIds.forEach(id => {
         const gd = document.getElementById(id);
-        if (gd && gd.data) {
-            Plotly.Plots.resize(gd);
+        if (gd && gd.data && gd.data.length > 0) {
+            try {
+                Plotly.Plots.resize(gd);
+            } catch (e) {
+                console.error(`调整图表大小失败 (${id}):`, e);
+            }
         }
     });
 });
