@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}{{ '编辑治疗方案' if edit else '创建治疗方案' }} - 康复治疗系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-{{ 'pencil' if edit else 'file-plus' }}"></i>
+                    {{ '编辑治疗方案' if edit else '创建治疗方案' }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('treatment.edit_plan', id=plan.id) if edit else url_for('treatment.add_plan') }}">
+                    <div class="mb-3">
+                        <label for="patient_id" class="form-label">选择患者 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="patient_id" name="patient_id" required>
+                            <option value="">请选择患者</option>
+                            {% for p in patients %}
+                            <option value="{{ p.id }}" {{ 'selected' if edit and plan.patient_id == p.id }}>
+                                {{ p.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="title" class="form-label">方案名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" required
+                               value="{{ plan.title if edit else '' }}"
+                               placeholder="例如：膝关节术后康复方案">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="start_date" class="form-label">开始日期</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date"
+                                   value="{{ plan.start_date.strftime('%Y-%m-%d') if edit and plan.start_date else '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="end_date" class="form-label">结束日期</label>
+                            <input type="date" class="form-control" id="end_date" name="end_date"
+                                   value="{{ plan.end_date.strftime('%Y-%m-%d') if edit and plan.end_date else '' }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="status" class="form-label">方案状态</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="active" {{ 'selected' if edit and plan.status == 'active' }}>进行中</option>
+                            <option value="completed" {{ 'selected' if edit and plan.status == 'completed' }}>已完成</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label for="description" class="form-label">方案描述</label>
+                        <textarea class="form-control" id="description" name="description" rows="5"
+                                  placeholder="详细描述该治疗方案的目标、内容和注意事项...">{{ plan.description if edit else '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('treatment.plans') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-lg"></i> {{ '保存修改' if edit else '创建方案' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

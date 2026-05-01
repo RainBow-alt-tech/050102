@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}康复评估 - 康复治疗系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h2><i class="bi bi-clipboard-check"></i> 康复评估</h2>
+    </div>
+    {% if current_user.is_doctor() %}
+    <div class="col-md-6 text-end">
+        <a href="{{ url_for('assessment.add') }}" class="btn btn-info">
+            <i class="bi bi-clipboard2-plus"></i> 添加评估
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% if assessments %}
+<div class="card shadow">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>日期</th>
+                        <th>患者</th>
+                        <th>评估类型</th>
+                        <th>评分</th>
+                        <th>完成率</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in assessments %}
+                    <tr>
+                        <td>{{ a.assessment_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <a href="{{ url_for('patient.detail', id=a.patient.id) }}" class="text-decoration-none">
+                                {{ a.patient.name }}
+                            </a>
+                        </td>
+                        <td>{{ a.assessment_type or '常规评估' }}</td>
+                        <td>
+                            <strong>{{ a.score }}/{{ a.max_score }}</strong>
+                        </td>
+                        <td>
+                            {% set percentage = a.get_percentage() %}
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar bg-{{ 'success' if percentage >= 70 else 'warning' if percentage >= 40 else 'danger' }}" 
+                                     style="width: {{ percentage }}%">
+                                    {{ percentage|round(1) }}%
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('assessment.detail', id=a.id) }}" class="btn btn-sm btn-outline-info" title="查看详情">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if current_user.is_doctor() %}
+                            <a href="{{ url_for('assessment.edit', id=a.id) }}" class="btn btn-sm btn-outline-secondary" title="编辑">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card shadow">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-clipboard-check fs-1 text-muted"></i>
+        <h4 class="text-muted mt-3">暂无评估记录</h4>
+        {% if current_user.is_doctor() %}
+        <p class="text-muted">点击上方按钮添加第一条评估记录</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

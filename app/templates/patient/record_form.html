@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}添加治疗记录 - 康复治疗系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-file-plus"></i> 添加治疗记录
+                    <small class="text-white-50">- {{ patient.name }}</small>
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('patient.add_record', id=patient.id) }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="treatment_date" class="form-label">治疗日期</label>
+                            <input type="date" class="form-control" id="treatment_date" name="treatment_date"
+                                   value="{{ today.strftime('%Y-%m-%d') }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="treatment_type" class="form-label">治疗类型</label>
+                            <select class="form-select" id="treatment_type" name="treatment_type">
+                                <option value="">请选择</option>
+                                <option value="物理治疗">物理治疗</option>
+                                <option value="运动治疗">运动治疗</option>
+                                <option value="作业治疗">作业治疗</option>
+                                <option value="言语治疗">言语治疗</option>
+                                <option value="针灸治疗">针灸治疗</option>
+                                <option value="推拿按摩">推拿按摩</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="duration" class="form-label">持续时长（分钟）</label>
+                            <input type="number" class="form-control" id="duration" name="duration" min="1" max="180"
+                                   placeholder="例如：30">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="pain_level" class="form-label">疼痛级别（1-10）</label>
+                            <input type="range" class="form-range" id="pain_level" name="pain_level" 
+                                   min="0" max="10" value="5"
+                                   oninput="document.getElementById('pain_value').textContent = this.value">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-success">无痛</span>
+                                <span id="pain_value" class="fw-bold">5</span>
+                                <span class="text-danger">剧痛</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">治疗描述</label>
+                        <textarea class="form-control" id="description" name="description" rows="4"
+                                  placeholder="详细描述本次治疗内容..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="patient_response" class="form-label">患者反应</label>
+                        <textarea class="form-control" id="patient_response" name="patient_response" rows="2"
+                                  placeholder="记录患者在治疗过程中的反应..."></textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label for="doctor_notes" class="form-label">医生备注</label>
+                        <textarea class="form-control" id="doctor_notes" name="doctor_notes" rows="2"
+                                  placeholder="医生的评估、建议或后续治疗计划..."></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('patient.detail', id=patient.id) }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回患者详情
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-lg"></i> 保存记录
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

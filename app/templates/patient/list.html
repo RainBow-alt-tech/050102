@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}患者管理 - 康复治疗系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h2><i class="bi bi-people"></i> 患者管理</h2>
+    </div>
+    {% if current_user.is_doctor() %}
+    <div class="col-md-6 text-end">
+        <a href="{{ url_for('patient.add') }}" class="btn btn-primary">
+            <i class="bi bi-person-plus"></i> 添加患者
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% if patients %}
+<div class="card shadow">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>姓名</th>
+                        <th>性别</th>
+                        <th>年龄</th>
+                        <th>电话</th>
+                        <th>诊断</th>
+                        {% if current_user.is_doctor() %}
+                        <th>操作</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in patients %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('patient.detail', id=p.id) }}" class="text-decoration-none fw-bold">
+                                <i class="bi bi-person-circle"></i> {{ p.name }}
+                            </a>
+                        </td>
+                        <td>{{ p.gender or '未填写' }}</td>
+                        <td>
+                            {% if p.birth_date %}
+                            {{ (today.year - p.birth_date.year) if today else '未知' }}岁
+                            {% else %}
+                            未填写
+                            {% endif %}
+                        </td>
+                        <td>{{ p.phone or '未填写' }}</td>
+                        <td>
+                            {% if p.diagnosis %}
+                            <span class="text-truncate d-inline-block" style="max-width: 200px;" title="{{ p.diagnosis }}">
+                                {{ p.diagnosis }}
+                            </span>
+                            {% else %}
+                            <span class="text-muted">未填写</span>
+                            {% endif %}
+                        </td>
+                        {% if current_user.is_doctor() %}
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('patient.detail', id=p.id) }}" class="btn btn-outline-info" title="查看详情">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('patient.edit', id=p.id) }}" class="btn btn-outline-secondary" title="编辑">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{{ url_for('patient.add_record', id=p.id) }}" class="btn btn-outline-success" title="添加治疗记录">
+                                    <i class="bi bi-file-plus"></i>
+                                </a>
+                            </div>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card shadow">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-people fs-1 text-muted"></i>
+        <h4 class="text-muted mt-3">暂无患者数据</h4>
+        {% if current_user.is_doctor() %}
+        <p class="text-muted">点击上方按钮添加您的第一位患者</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
